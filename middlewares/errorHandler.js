@@ -13,6 +13,20 @@ function errorHandler(err, req, res, next) {
     return res.status(400).json({ message: 'Format JSON tidak valid' });
   }
 
+  if (err.name === 'ValidationError') {
+    const messages = Object.values(err.errors).map((e) => e.message);
+    return res.status(400).json({ message: messages.join(', ') });
+  }
+
+  if (err.name === 'CastError') {
+    return res.status(400).json({ message: 'Format ID tidak valid' });
+  }
+
+  if (err.code === 11000) {
+    const field = Object.keys(err.keyPattern || {})[0] || 'data';
+    return res.status(409).json({ message: `${field.toUpperCase()} sudah terdaftar` });
+  }
+
   const status = err.status || 500;
 
   if (status === 500) {
@@ -20,7 +34,7 @@ function errorHandler(err, req, res, next) {
     return res.status(500).json({ message: 'Terjadi kesalahan pada server' });
   }
 
-  res.status(status).json({ message: err.message });
+  return res.status(status).json({ message: err.message });
 }
 
 module.exports = { errorHttp, notFoundHandler, errorHandler };
